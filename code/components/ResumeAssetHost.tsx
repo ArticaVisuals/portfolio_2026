@@ -618,6 +618,42 @@ function installPrettyWrapFallback(maxFontSize = 23) {
     }
 }
 
+// About's four lists each have a heading followed by a stack of rows and rules.
+const aboutRow =
+    '[data-framer-name="Heading Row Wrapper"]:has(> [data-framer-name="Info Heading"])' +
+    ' + div > div > [data-framer-component-type="RichTextContainer"] + :last-child > div:has(p)'
+const hasNestedRules = ':has([data-framer-name^="Line Animation"])'
+const awardColumn = `${aboutRow} > :only-child > :last-child${hasNestedRules}`
+
+function aboutRowColor(state: string) {
+    // Single rows, the shared project name, and only the active award/date pair.
+    return `
+        :is(
+            ${aboutRow}${state}:not(${hasNestedRules}),
+            ${aboutRow}${state}${hasNestedRules} > :only-child > :first-child:not(:only-child),
+            ${awardColumn} > div${state}
+        ) :is(p, a, span) {
+            color: var(--token-191a667b-0d7f-4796-ac5a-387446f178ca) !important;
+        }
+    `
+}
+
+const aboutRowStyles = `
+    ${aboutRowColor(":has(:focus-visible)")}
+    @media (hover: hover) and (pointer: fine) {
+        ${aboutRowColor(":hover")}
+        /* Extend each award's hover area across the shared name column. */
+        @media (min-width: 700px) {
+            ${aboutRow}${hasNestedRules} { overflow: clip; }
+            ${awardColumn} > div:has(p)::before {
+                content: "";
+                position: absolute;
+                inset: 0 100% 0 -100%;
+            }
+        }
+    }
+`
+
 // Shared by navigation, footer and case-study routes, including direct page loads.
 const textFlipStyles = `
     :root {
@@ -692,7 +728,7 @@ export default function ResumeAssetHost(props: ResumeAssetHostProps) {
 
     return (
         <>
-            <style>{textFlipStyles}</style>
+            <style>{textFlipStyles + aboutRowStyles}</style>
             <NavigationScrollGuard />
             <ParagraphPrettyWrap enabled={true} maxFontSize={23} minWords={2} />
             <script
