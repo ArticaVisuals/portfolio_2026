@@ -618,6 +618,41 @@ function installPrettyWrapFallback(maxFontSize = 23) {
     }
 }
 
+// About's four lists each have a heading followed by a stack of rows and rules.
+const aboutList =
+    '[data-framer-name="Heading Row Wrapper"]:has(> [data-framer-name="Info Heading"])' +
+    ' + div > div > [data-framer-component-type="RichTextContainer"] + :last-child'
+const awardGroup = `${aboutList} > div:has(a[href])`
+const awardColumn = `${awardGroup} > :only-child > :last-child`
+
+function aboutRowColor(state: string) {
+    return `
+        :is(
+            ${aboutList} > a${state},
+            ${awardColumn} > a${state},
+            ${awardGroup}:has(a${state}) > :only-child > :first-child:not(:only-child)
+        ) :is(p, span) {
+            color: var(--token-191a667b-0d7f-4796-ac5a-387446f178ca) !important;
+        }
+    `
+}
+
+const aboutRowStyles = `
+    ${aboutRowColor(":focus-visible")}
+    @media (hover: hover) and (pointer: fine) {
+        ${aboutRowColor(":hover")}
+    }
+    /* Extend the native link across the shared project column, including on touch tablets. */
+    @media (min-width: 700px) {
+        ${awardGroup} { overflow: clip; }
+        ${awardColumn} > a::before {
+            content: "";
+            position: absolute;
+            inset: 0 100% 0 -100%;
+        }
+    }
+`
+
 // Shared by navigation, footer and case-study routes, including direct page loads.
 const textFlipStyles = `
     :root {
@@ -692,7 +727,7 @@ export default function ResumeAssetHost(props: ResumeAssetHostProps) {
 
     return (
         <>
-            <style>{textFlipStyles}</style>
+            <style>{textFlipStyles + aboutRowStyles}</style>
             <NavigationScrollGuard />
             <ParagraphPrettyWrap enabled={true} maxFontSize={23} minWords={2} />
             <script
